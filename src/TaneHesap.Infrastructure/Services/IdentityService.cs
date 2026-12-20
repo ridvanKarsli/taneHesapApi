@@ -26,7 +26,7 @@ public class IdentityService : IIdentityService
     public async Task<IdentityOperationResult> CreateAdminOrSuperAdminAsync(
         string username, string password, string fullName, UserRole role, Guid? businessId)
     {
-        if (role == UserRole.Employee)
+        if (role is UserRole.Employee or UserRole.Cashier)
         {
             return IdentityOperationResult.Failure("Bu metot sadece SUPER_ADMIN/ADMIN oluşturmak içindir.");
         }
@@ -70,6 +70,36 @@ public class IdentityService : IIdentityService
 
         await _userManager.AddToRoleAsync(user, UserRole.Employee.ToString());
         return IdentityOperationResult.Success(user.Id);
+    }
+
+    public async Task<IdentityOperationResult> CreateCashierAsync(Guid businessId, string username, string password, string fullName)
+    {
+        var user = new ApplicationUser
+        {
+            UserName = username,
+            FullName = fullName,
+            Role = UserRole.Cashier,
+            BusinessId = businessId,
+            IsActive = true
+        };
+
+        var result = await _userManager.CreateAsync(user, password);
+        if (!result.Succeeded)
+        {
+            return IdentityOperationResult.Failure(result.Errors.Select(e => e.Description).ToArray());
+        }
+
+        await _userManager.AddToRoleAsync(user, UserRole.Cashier.ToString());
+        return IdentityOperationResult.Success(user.Id);
+    }
+
+    public async Task<ApplicationUserInfo?> GetCashierAsync(Guid businessId)
+    {
+        var user = await _userManager.Users
+            .Where(u => u.BusinessId == businessId && u.Role == UserRole.Cashier)
+            .OrderBy(u => u.UserName)
+            .FirstOrDefaultAsync();
+        return user is null ? null : ToInfo(user);
     }
 
     public async Task<bool> UpdateUserAsync(Guid userId, Guid businessId, UserRole role, string? fullName, string? username, string? newPassword)

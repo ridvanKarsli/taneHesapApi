@@ -12,6 +12,7 @@ using TaneHesap.Application.IncomeVerification;
 using TaneHesap.Application.Ingredients;
 using TaneHesap.Application.Notifications;
 using TaneHesap.Application.Platforms;
+using TaneHesap.Application.Pos;
 using TaneHesap.Application.RecurringExpenses;
 using TaneHesap.Application.Reports;
 using TaneHesap.Application.Stock;
@@ -62,6 +63,15 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IIncomeVerificationService, IncomeVerificationService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<IActivityService, ActivityService>();
+        // Kasa (adisyon) modülü — bkz. Proje Raporu bölüm 3.17.
+        services.AddScoped<IPosSettingsService, PosSettingsService>();
+        services.AddScoped<IDiningLayoutService, DiningLayoutService>();
+        services.AddScoped<IPosWorkPeriodService, PosWorkPeriodService>();
+        services.AddScoped<IPosMenuService, PosMenuService>();
+        services.AddScoped<IPosTicketService, PosTicketService>();
+        services.AddScoped<IPosSalesPoster, PosSalesPoster>();
+        // POS cihazı entegrasyonu gelene kadar kart ödemesi elle girilir ("POS'a gönder" onaylı sayılır).
+        services.AddScoped<IPaymentTerminal, ManualPaymentTerminal>();
 
         return services;
     }

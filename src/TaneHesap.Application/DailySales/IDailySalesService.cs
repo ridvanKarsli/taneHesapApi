@@ -22,7 +22,10 @@ public interface IDailySalesService
     /// </summary>
     Task DeleteEntryAsync(Guid businessId, Guid entryId, Guid deletedByUserId, CancellationToken ct = default);
 
-    /// <summary>Bir günün tüm satış satırlarını siler (örn. aynı dosya iki kez yüklendiyse); silinen satır sayısını döner.</summary>
+    /// <summary>
+    /// Bir günün dosyayla yüklenmiş tüm satış satırlarını siler (örn. aynı dosya iki kez yüklendiyse); kasadan (adisyonlardan)
+    /// gelen satırlar kalır. Silinen satır sayısını döner.
+    /// </summary>
     Task<int> DeleteByDateAsync(Guid businessId, DateOnly date, Guid deletedByUserId, CancellationToken ct = default);
 
     /// <summary>O gün için sistemin (reçete × satış adedi) hesapladığı beklenen gelir ve malzeme tüketimi.</summary>

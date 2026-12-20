@@ -104,7 +104,7 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// --- Rolleri (SuperAdmin/Admin/Employee) uygulama açılışında garantiye al ---
+// --- Rolleri (SuperAdmin/Admin/Employee/Cashier) uygulama açılışında garantiye al ---
 using (var scope = app.Services.CreateScope())
 {
     // Üretimde (Railway) bekleyen EF Core migration'larını açılışta uygula — Database:MigrateOnStartup=true ile açılır.
@@ -117,7 +117,7 @@ using (var scope = app.Services.CreateScope())
     await LegacyDataFixups.ApplyAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
 
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
-    foreach (var roleName in new[] { "SuperAdmin", "Admin", "Employee" })
+    foreach (var roleName in new[] { "SuperAdmin", "Admin", "Employee", "Cashier" })
     {
         if (!await roleManager.RoleExistsAsync(roleName))
         {

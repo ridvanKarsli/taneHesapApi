@@ -20,6 +20,12 @@ public class DailySalesService : IDailySalesService
 
     public async Task<ImportDailySalesResult> ImportAsync(Guid businessId, ImportDailySalesRequest request, Guid importedByUserId, CancellationToken ct = default)
     {
+        if (request.Rows.Any(r => r.Channel == SalesChannel.InStore)
+            && await _unitOfWork.Repository<PosSettings>().AnyAsync(s => s.BusinessId == businessId && s.IsEnabled, ct))
+        {
+            throw new ConflictAppException("Kasa modülü açık: dükkân içi satışlar kasadan (adisyonlardan) anlık gelir, Kasa dosyası yüklenmez.");
+        }
+
         var dishSizes = await _unitOfWork.Repository<DishSize>().ListAsync(s => s.BusinessId == businessId, ct);
         var dishSizesById = dishSizes.ToDictionary(s => s.Id);
 
@@ -125,7 +131,8 @@ public class DailySalesService : IDailySalesService
         var dates = scopes.Select(x => x.SaleDate).Distinct().ToList();
 
         var repo = _unitOfWork.Repository<DailySalesEntry>();
-        var existing = (await repo.ListAsync(e => e.BusinessId == businessId && dates.Contains(e.SaleDate), ct))
+        // Kasadan (adisyonlardan) gelen satırlar dosya yüklemesiyle çakışmaz ve değiştirilmez.
+        var existing = (await repo.ListAsync(e => e.BusinessId == businessId && dates.Contains(e.SaleDate) && e.PosTicketId == null, ct))
             .Where(e => scopes.Contains((e.SaleDate, e.Channel, e.PlatformId)))
             .ToList();
         if (existing.Count == 0)
@@ -155,6 +162,11 @@ public class DailySalesService : IDailySalesService
             throw new NotFoundException(nameof(DailySalesEntry), entryId);
         }
 
+        if (entry.PosTicketId is not null)
+        {
+            throw new ConflictAppException($"Bu satır kasadan ({entry.ExternalOrderNumber}) geldi; Gün Sonu'ndan silinemez.");
+        }
+
         repo.Remove(entry);
         await _unitOfWork.SaveChangesAsync(ct);
         await ApplySideEffectsAsync(businessId, new[] { entry.SaleDate }, deletedByUserId, ct);
@@ -163,7 +175,8 @@ public class DailySalesService : IDailySalesService
     public async Task<int> DeleteByDateAsync(Guid businessId, DateOnly date, Guid deletedByUserId, CancellationToken ct = default)
     {
         var repo = _unitOfWork.Repository<DailySalesEntry>();
-        var entries = await repo.ListAsync(e => e.BusinessId == businessId && e.SaleDate == date, ct);
+        // Kasadan gelen satırlar (adisyonlar) burada silinmez; yalnızca dosyayla yüklenenler.
+        var entries = await repo.ListAsync(e => e.BusinessId == businessId && e.SaleDate == date && e.PosTicketId == null, ct);
         foreach (var entry in entries)
         {
             repo.Remove(entry);
@@ -216,7 +229,7 @@ public class DailySalesService : IDailySalesService
 
                 return new DailySalesEntryDto(
                     e.Id, e.SaleDate, e.SaleTime, e.DishSizeId, dishName, size?.Name ?? "-",
-                    e.Quantity, e.TotalAmount, e.PaymentMethod, e.Channel, e.PlatformId, platformName, e.DiscountAmount, e.ExternalOrderNumber);
+                    e.Quantity, e.TotalAmount, e.PaymentMethod, e.Channel, e.PlatformId, platformName, e.DiscountAmount, e.ExternalOrderNumber, e.PosTicketId);
             })
             .ToList();
     }

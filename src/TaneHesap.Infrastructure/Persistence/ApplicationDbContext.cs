@@ -55,6 +55,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<EmployeeWorkLog> EmployeeWorkLogs => Set<EmployeeWorkLog>();
     public DbSet<MonthlyReport> MonthlyReports => Set<MonthlyReport>();
     public DbSet<DailyIncomeVerification> DailyIncomeVerifications => Set<DailyIncomeVerification>();
+    public DbSet<PosSettings> PosSettings => Set<PosSettings>();
+    public DbSet<DiningArea> DiningAreas => Set<DiningArea>();
+    public DbSet<DiningTable> DiningTables => Set<DiningTable>();
+    public DbSet<PosWorkPeriod> PosWorkPeriods => Set<PosWorkPeriod>();
+    public DbSet<PosTicket> PosTickets => Set<PosTicket>();
+    public DbSet<PosTicketLine> PosTicketLines => Set<PosTicketLine>();
+    public DbSet<PosTicketPayment> PosTicketPayments => Set<PosTicketPayment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -132,6 +139,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.Entity<DailySalesEntry>().Property(x => x.ProductName).HasMaxLength(300);
         builder.Entity<DailySalesEntry>().Property(x => x.ExternalOrderNumber).HasMaxLength(100);
         builder.Entity<DailySalesEntry>().HasIndex(x => new { x.BusinessId, x.ExternalOrderNumber });
+        builder.Entity<DailySalesEntry>().HasIndex(x => x.PosTicketId);
+
+        ConfigurePos(builder);
 
         // Business ile ilişkili tüm entity'lerde varsayılan davranış Restrict (işletme yanlışlıkla
         // silinirse tüm veri de silinmesin diye) — her entity ayrı ayrı burada listelenmek yerine
@@ -142,6 +152,57 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         {
             fk.DeleteBehavior = DeleteBehavior.Restrict;
         }
+    }
+
+    /// <summary>Kasa (adisyon) modülü tabloları. bkz. Proje Raporu bölüm 3.17.</summary>
+    private static void ConfigurePos(ModelBuilder builder)
+    {
+        builder.Entity<Dish>().Property(x => x.Category).HasMaxLength(60);
+
+        builder.Entity<PosSettings>().HasIndex(x => x.BusinessId).IsUnique();
+
+        builder.Entity<DiningArea>().Property(x => x.Name).HasMaxLength(60);
+
+        builder.Entity<DiningTable>().Property(x => x.Name).HasMaxLength(60);
+        builder.Entity<DiningTable>()
+            .HasOne(x => x.Area).WithMany()
+            .HasForeignKey(x => x.AreaId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<DiningTable>().HasIndex(x => new { x.BusinessId, x.AreaId });
+
+        builder.Entity<PosWorkPeriod>().Ignore(x => x.IsOpen);
+        builder.Entity<PosWorkPeriod>().HasIndex(x => new { x.BusinessId, x.BusinessDate });
+        builder.Entity<PosWorkPeriod>().HasIndex(x => new { x.BusinessId, x.EndedAtUtc });
+
+        builder.Entity<PosTicket>().Property(x => x.Note).HasMaxLength(300);
+        builder.Entity<PosTicket>().Property(x => x.DiscountReason).HasMaxLength(200);
+        builder.Entity<PosTicket>().HasIndex(x => new { x.BusinessId, x.Number }).IsUnique();
+        builder.Entity<PosTicket>().HasIndex(x => new { x.BusinessId, x.Status });
+        builder.Entity<PosTicket>().HasIndex(x => x.WorkPeriodId);
+        builder.Entity<PosTicket>()
+            .HasOne(x => x.WorkPeriod).WithMany()
+            .HasForeignKey(x => x.WorkPeriodId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<PosTicket>()
+            .HasOne(x => x.Table).WithMany()
+            .HasForeignKey(x => x.TableId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<PosTicketLine>().Ignore(x => x.Amount);
+        builder.Entity<PosTicketLine>().Property(x => x.ProductName).HasMaxLength(200);
+        builder.Entity<PosTicketLine>().Property(x => x.SizeName).HasMaxLength(100);
+        builder.Entity<PosTicketLine>().Property(x => x.Note).HasMaxLength(200);
+        builder.Entity<PosTicketLine>().Property(x => x.StatusReason).HasMaxLength(200);
+        builder.Entity<PosTicketLine>().HasIndex(x => x.TicketId);
+        builder.Entity<PosTicketLine>()
+            .HasOne(x => x.Ticket).WithMany()
+            .HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<PosTicketLine>()
+            .HasOne(x => x.DishSize).WithMany()
+            .HasForeignKey(x => x.DishSizeId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<PosTicketPayment>().Property(x => x.TerminalReference).HasMaxLength(100);
+        builder.Entity<PosTicketPayment>().HasIndex(x => x.TicketId);
+        builder.Entity<PosTicketPayment>()
+            .HasOne(x => x.Ticket).WithMany()
+            .HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade);
     }
 
     /// <summary>

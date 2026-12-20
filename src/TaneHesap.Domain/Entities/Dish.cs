@@ -13,6 +13,10 @@ public class Dish : BaseEntity, ITenantEntity
 
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
+
+    /// <summary>Kasadaki ürün grubu (Pilavlar, İçecekler, Tatlılar…); boşsa "Diğer".</summary>
+    public string? Category { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public ICollection<DishSize> Sizes { get; set; } = new List<DishSize>();

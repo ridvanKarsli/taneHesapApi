@@ -16,7 +16,8 @@ public record DailySalesEntryDto(
     Guid? PlatformId,
     string? PlatformName,
     decimal? DiscountAmount,
-    string? ExternalOrderNumber);
+    string? ExternalOrderNumber,
+    Guid? PosTicketId);
 
 /// <summary>
 /// Excel'den (veya ilerideki bir dosya yükleme uç noktasından) ayrıştırılmış tek bir satır.

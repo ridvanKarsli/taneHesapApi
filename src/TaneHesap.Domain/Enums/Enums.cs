@@ -5,7 +5,9 @@ public enum UserRole
 {
     SuperAdmin = 0,
     Admin = 1,
-    Employee = 2
+    Employee = 2,
+    /// <summary>İşletmenin kasa hesabı: yalnızca tam ekran kasaya (masalar, adisyon, ödeme) girer. bkz. bölüm 3.17.</summary>
+    Cashier = 3
 }
 
 /// <summary>
@@ -86,4 +88,33 @@ public enum TreasuryTransactionKind
     CardPayment = 4,
     /// <summary>Açılış bakiyesi / sayım düzeltmesi.</summary>
     ManualAdjustment = 5
+}
+
+/// <summary>Adisyonun durumu. bkz. Proje Raporu bölüm 3.17.</summary>
+public enum PosTicketStatus
+{
+    /// <summary>Masada açık; kalem eklenir, ödeme alınır.</summary>
+    Open = 0,
+    /// <summary>Tamamı ödendi ve kapandı; satış satırları gün sonu kayıtlarına işlendi.</summary>
+    Paid = 1,
+    /// <summary>Kalemleri başka bir adisyona taşındı/birleştirildi (MergedIntoTicketId).</summary>
+    Merged = 2,
+    /// <summary>Satış olmadan kapatıldı (boş ya da tüm kalemleri iptal edilmiş adisyon).</summary>
+    Cancelled = 3
+}
+
+/// <summary>Adisyon kaleminin durumu: iptal edilen kalem satışa ve stoğa girmez; ikram stoktan düşer, ciroya girmez.</summary>
+public enum PosLineStatus
+{
+    Active = 0,
+    Void = 1,
+    Gift = 2
+}
+
+/// <summary>Adisyona uygulanan indirim türü.</summary>
+public enum PosDiscountKind
+{
+    None = 0,
+    Percent = 1,
+    Amount = 2
 }

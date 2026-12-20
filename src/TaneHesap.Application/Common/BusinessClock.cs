@@ -8,7 +8,10 @@ public static class BusinessClock
 {
     private static readonly TimeZoneInfo Turkey = ResolveTurkey();
 
-    public static DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Turkey));
+    public static DateOnly Today => DateOnly.FromDateTime(Now);
+
+    /// <summary>Türkiye'de şu anki yerel saat (adisyonun kapandığı saat satış satırına bununla yazılır).</summary>
+    public static DateTime Now => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Turkey);
 
     private static TimeZoneInfo ResolveTurkey()
     {

@@ -4,7 +4,7 @@ using TaneHesap.Domain.Enums;
 namespace TaneHesap.Domain.Entities;
 
 /// <summary>
-/// Gün sonu Excel yüklemesinden gelen tek bir sipariş satırı.
+/// Gün sonu Excel yüklemesinden ya da kasada kapanan bir adisyondan gelen tek bir satış satırı.
 /// bkz. Proje Raporu bölüm 3.5.
 /// </summary>
 public class DailySalesEntry : BaseEntity, ITenantEntity
@@ -38,6 +38,9 @@ public class DailySalesEntry : BaseEntity, ITenantEntity
     public Platform? Platform { get; set; }
 
     public decimal? DiscountAmount { get; set; }
+
+    /// <summary>Satır kasadan (kapanan bir adisyondan) geldiyse o adisyon; Gün Sonu'ndan silinemez, kasadan yönetilir.</summary>
+    public Guid? PosTicketId { get; set; }
 
     /// <summary>Bu satırın geldiği Excel içe aktarım kaydı.</summary>
     public Guid? ExcelImportLogId { get; set; }

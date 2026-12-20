@@ -31,6 +31,12 @@ public interface IIdentityService
     Task<IdentityOperationResult> CreateEmployeeAsync(
         Guid businessId, string username, string password, string fullName);
 
+    /// <summary>İşletmenin kasa hesabını (rol Cashier, 2FA yok) oluşturur — yalnızca tam ekran kasaya girer. bkz. bölüm 3.17.</summary>
+    Task<IdentityOperationResult> CreateCashierAsync(Guid businessId, string username, string password, string fullName);
+
+    /// <summary>İşletmenin kasa hesabı (yoksa null).</summary>
+    Task<ApplicationUserInfo?> GetCashierAsync(Guid businessId);
+
     /// <summary>
     /// Bir işletmedeki, verilen role sahip kullanıcının bilgilerini günceller (EMPLOYEE'de ADMIN,
     /// ADMIN'de SUPER_ADMIN tarafından çağrılır) — rol ve işletme eşleşmezse false döner.

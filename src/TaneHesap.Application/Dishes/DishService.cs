@@ -34,6 +34,7 @@ public class DishService : IDishService
             BusinessId = businessId,
             Name = request.Name,
             Description = request.Description,
+            Category = NormalizeCategory(request.Category),
             IsActive = true,
             CreatedByUserId = createdByUserId
         };
@@ -50,6 +51,7 @@ public class DishService : IDishService
 
         dish.Name = request.Name;
         dish.Description = request.Description;
+        dish.Category = NormalizeCategory(request.Category);
         dish.IsActive = request.IsActive;
         dish.UpdatedByUserId = updatedByUserId;
         dish.UpdatedAtUtc = DateTime.UtcNow;
@@ -160,6 +162,9 @@ public class DishService : IDishService
         DeletionGuard.EnsureNotUsed(
             await _unitOfWork.Repository<DailySalesEntry>().AnyAsync(e => sizeIds.Contains(e.DishSizeId), ct),
             "Bu ürün", "gün sonu satışlarında");
+        DeletionGuard.EnsureNotUsed(
+            await _unitOfWork.Repository<PosTicketLine>().AnyAsync(l => sizeIds.Contains(l.DishSizeId), ct),
+            "Bu ürün", "kasa adisyonlarında");
 
         await RemoveSizesAsync(sizes, ct);
         _unitOfWork.Repository<Dish>().Remove(dish);
@@ -175,6 +180,9 @@ public class DishService : IDishService
         DeletionGuard.EnsureNotUsed(
             await _unitOfWork.Repository<DailySalesEntry>().AnyAsync(e => e.DishSizeId == sizeId, ct),
             "Bu tabak boyu", "gün sonu satışlarında");
+        DeletionGuard.EnsureNotUsed(
+            await _unitOfWork.Repository<PosTicketLine>().AnyAsync(l => l.DishSizeId == sizeId, ct),
+            "Bu tabak boyu", "kasa adisyonlarında");
 
         await RemoveSizesAsync(new List<DishSize> { size }, ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -239,7 +247,20 @@ public class DishService : IDishService
 
     private static DishDto ToDto(Dish dish, DishCatalog catalog) => new(
         dish.Id, dish.Name, dish.Description, dish.IsActive,
-        catalog.SizesByDish[dish.Id].OrderBy(s => s.SalePrice).Select(s => ToDto(s, catalog)).ToList());
+        catalog.SizesByDish[dish.Id].OrderBy(s => s.SalePrice).Select(s => ToDto(s, catalog)).ToList(),
+        dish.Category);
+
+    /// <summary>Kategori adı kırpılır; boşsa null (kasada "Diğer" grubunda görünür).</summary>
+    private static string? NormalizeCategory(string? category)
+    {
+        var trimmed = category?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        return trimmed.Length <= 60 ? trimmed : throw new ValidationAppException("Kategori en fazla 60 karakter olabilir.");
+    }
 
     private static DishSizeDto ToDto(DishSize size, DishCatalog catalog)
     {

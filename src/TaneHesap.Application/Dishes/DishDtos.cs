@@ -11,11 +11,11 @@ public record DishSizeDto(
     decimal ProfitMargin,
     List<RecipeItemDto> RecipeItems);
 
-public record DishDto(Guid Id, string Name, string? Description, bool IsActive, List<DishSizeDto> Sizes);
+public record DishDto(Guid Id, string Name, string? Description, bool IsActive, List<DishSizeDto> Sizes, string? Category = null);
 
-public record CreateDishRequest(string Name, string? Description);
+public record CreateDishRequest(string Name, string? Description, string? Category = null);
 
-public record UpdateDishRequest(string Name, string? Description, bool IsActive);
+public record UpdateDishRequest(string Name, string? Description, bool IsActive, string? Category = null);
 
 public record RecipeItemRequest(Guid IngredientId, decimal Quantity);
 
