@@ -29,9 +29,22 @@ public static class PosWorkPeriods
             .OrderByDescending(p => p.StartedAtUtc)
             .FirstOrDefault();
 
+    /// <summary>
+    /// Açık günü kilitleyerek döner (yazan işlemler için): gün sonu ile yeni adisyon aynı anda gelirse kapanmış güne
+    /// adisyon açılmaz.
+    /// </summary>
     public static async Task<PosWorkPeriod> RequireOpenAsync(IUnitOfWork unitOfWork, Guid businessId, CancellationToken ct)
-        => await FindOpenAsync(unitOfWork, businessId, ct)
-           ?? throw new ConflictAppException("Gün başlatılmadı. Satışa başlamak için kasada \"Günü başlat\"a basın.");
+    {
+        var period = await FindOpenAsync(unitOfWork, businessId, ct);
+        if (period is not null)
+        {
+            await unitOfWork.Repository<PosWorkPeriod>().LockAsync(period.Id, ct);
+        }
+
+        return period is { EndedAtUtc: null }
+            ? period
+            : throw new ConflictAppException("Gün başlatılmadı. Satışa başlamak için kasada \"Günü başlat\"a basın.");
+    }
 
     public static PosWorkPeriodDto ToDto(PosWorkPeriod period) => new(period.Id, period.BusinessDate, period.StartedAtUtc, period.EndedAtUtc);
 }

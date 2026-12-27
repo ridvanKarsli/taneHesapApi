@@ -573,6 +573,7 @@ public class PosTicketService : IPosTicketService
     private async Task<TicketAggregate> LoadOpenAsync(Guid businessId, Guid ticketId, CancellationToken ct)
     {
         await PosModule.EnsureEnabledAsync(_unitOfWork, businessId, ct);
+        await _unitOfWork.Repository<PosTicket>().LockAsync(ticketId, ct); // kasa ve çalışanlar aynı adisyonda çalışabilir
         var aggregate = await LoadAsync(businessId, ticketId, ct);
         if (aggregate.Ticket.Status != PosTicketStatus.Open)
         {
@@ -585,6 +586,7 @@ public class PosTicketService : IPosTicketService
     private async Task<PosTicket> CreateTicketAsync(Guid businessId, PosWorkPeriod period, Guid? tableId, int? guestCount, Guid userId, CancellationToken ct)
     {
         var settings = await PosModule.GetOrCreateSettingsAsync(_unitOfWork, businessId, ct);
+        await _unitOfWork.Repository<PosSettings>().LockAsync(settings.Id, ct); // iki cihaz aynı adisyon numarasını almasın
         settings.LastTicketNumber += 1;
         settings.UpdatedAtUtc = DateTime.UtcNow;
         _unitOfWork.Repository<PosSettings>().Update(settings);

@@ -6,14 +6,19 @@ using TaneHesap.Application.Pos;
 namespace TaneHesap.API.Controllers;
 
 /// <summary>
-/// Tam ekran kasa: gün başı/sonu, masa ekranı, adisyon ve ödeme. Kasa hesabı (Cashier) ve işletme sahibi kullanır.
+/// Kasa: gün başı/sonu, masa ekranı, adisyon ve ödeme. Kasa hesabı (Cashier) ve işletme sahibi hepsini kullanır;
+/// çalışan (Employee) yalnızca masaları görür, adisyon açar ve ürün ekler — para, iptal, ikram ve taşıma işlemleri
+/// <see cref="ManagerRoles"/> ile sınırlıdır.
 /// bkz. Proje Raporu bölüm 3.17.
 /// </summary>
 [ApiController]
 [Route("api/pos")]
-[Authorize(Roles = "Admin,Cashier")]
+[Authorize(Roles = "Admin,Cashier,Employee")]
 public class PosController : ControllerBase
 {
+    /// <summary>Ödeme, iptal/ikram, indirim, taşıma ve gün başı/sonu yapabilenler.</summary>
+    private const string ManagerRoles = "Admin,Cashier";
+
     private readonly IPosWorkPeriodService _workPeriods;
     private readonly IPosTicketService _tickets;
     private readonly IPosMenuService _menu;
@@ -37,14 +42,17 @@ public class PosController : ControllerBase
         => Ok(await _workPeriods.GetStatusAsync(BusinessId, ct));
 
     [HttpPost("work-period/start")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosWorkPeriodDto>> StartPeriod(CancellationToken ct)
         => Ok(await _workPeriods.StartAsync(BusinessId, UserId, ct));
 
     [HttpPost("work-period/end")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosWorkPeriodDto>> EndPeriod(CancellationToken ct)
         => Ok(await _workPeriods.EndAsync(BusinessId, UserId, ct));
 
     [HttpGet("day-summary")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosDaySummaryDto>> GetDaySummary([FromQuery] DateOnly date, CancellationToken ct)
         => Ok(await _workPeriods.GetDaySummaryAsync(BusinessId, date, ct));
 
@@ -73,18 +81,22 @@ public class PosController : ControllerBase
         => Ok(await _tickets.AddLinesAsync(BusinessId, id, request, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/lines/{lineId:guid}/void")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> VoidLine(Guid id, Guid lineId, [FromBody] ChangeLineStatusRequest request, CancellationToken ct)
         => Ok(await _tickets.VoidLineAsync(BusinessId, id, lineId, request, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/lines/{lineId:guid}/gift")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> GiftLine(Guid id, Guid lineId, [FromBody] ChangeLineStatusRequest request, CancellationToken ct)
         => Ok(await _tickets.GiftLineAsync(BusinessId, id, lineId, request, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/lines/{lineId:guid}/restore")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> RestoreLine(Guid id, Guid lineId, CancellationToken ct)
         => Ok(await _tickets.RestoreLineAsync(BusinessId, id, lineId, UserId, ct));
 
     [HttpPut("tickets/{id:guid}/discount")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> SetDiscount(Guid id, [FromBody] SetDiscountRequest request, CancellationToken ct)
         => Ok(await _tickets.SetDiscountAsync(BusinessId, id, request, UserId, ct));
 
@@ -93,30 +105,37 @@ public class PosController : ControllerBase
         => Ok(await _tickets.UpdateInfoAsync(BusinessId, id, request, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/bill-printed")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> MarkBillPrinted(Guid id, CancellationToken ct)
         => Ok(await _tickets.MarkBillPrintedAsync(BusinessId, id, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/move")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> Move(Guid id, [FromBody] MoveTicketRequest request, CancellationToken ct)
         => Ok(await _tickets.MoveAsync(BusinessId, id, request, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/merge")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> Merge(Guid id, [FromBody] MergeTicketRequest request, CancellationToken ct)
         => Ok(await _tickets.MergeAsync(BusinessId, id, request, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/split")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> Split(Guid id, [FromBody] SplitTicketRequest request, CancellationToken ct)
         => Ok(await _tickets.SplitAsync(BusinessId, id, request, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/payments")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> AddPayment(Guid id, [FromBody] AddPaymentRequest request, CancellationToken ct)
         => Ok(await _tickets.AddPaymentAsync(BusinessId, id, request, UserId, ct));
 
     [HttpDelete("tickets/{id:guid}/payments/{paymentId:guid}")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> RemovePayment(Guid id, Guid paymentId, CancellationToken ct)
         => Ok(await _tickets.RemovePaymentAsync(BusinessId, id, paymentId, UserId, ct));
 
     [HttpPost("tickets/{id:guid}/close")]
+    [Authorize(Roles = ManagerRoles)]
     public async Task<ActionResult<PosTicketDto>> Close(Guid id, CancellationToken ct)
         => Ok(await _tickets.CloseAsync(BusinessId, id, UserId, ct));
 }

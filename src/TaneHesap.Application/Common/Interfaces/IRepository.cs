@@ -19,6 +19,12 @@ public interface IRepository<T> where T : BaseEntity
     /// <summary>Koşula uyan kayıtların toplamı veritabanında hesaplanır (satırlar belleğe çekilmez; örn. kasa bakiyesi).</summary>
     Task<decimal> SumAsync(Expression<Func<T, bool>> predicate, Expression<Func<T, decimal>> selector, CancellationToken ct = default);
 
+    /// <summary>
+    /// Kaydı istek bitene kadar kilitler ve güncel hâlini okutur: aynı kaydı değiştiren ikinci istek birincisini bekler
+    /// (örn. kasa ödeme alırken çalışanın ürün eklemesi). Yalnızca yazan isteklerde (transaction içinde) anlamlıdır.
+    /// </summary>
+    Task LockAsync(Guid id, CancellationToken ct = default);
+
     Task AddAsync(T entity, CancellationToken ct = default);
 
     void Update(T entity);
